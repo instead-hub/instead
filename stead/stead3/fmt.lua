@@ -41,7 +41,7 @@ std.format = function(r, state)
       r = r:gsub("^([^ \t]*)—[ \t]+", "%1— ");
       r = r:gsub("(\n[^ \t]*)—[ \t]+", "%1— ");
       r = r:gsub("[ \t]+—", iface:nb(' ').."—"); -- do not break dash
-    endA
+    end
     if fmt.quotes then
       r = r:gsub('_"','«'):gsub('"_',"»");
       r = r:gsub('"([^"]*)"','«%1»');
