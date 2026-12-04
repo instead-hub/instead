@@ -1,5 +1,5 @@
 /*
- * Copyright 2009-2019 Peter Kosyh <p.kosyh at gmail.com>
+ * Copyright 2009-2026 Peter Kosyh <pkosyh at yandex.ru>
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation files
@@ -63,6 +63,7 @@ extern int minimized(void);
 extern int mouse_cursor(int on);
 extern int finger_pos(const char *finger, int *x, int *y, float *pressure);
 extern int system_clipboard(const char *text, char **buf);
+extern int openurl(const char *url);
 extern int input_text(int start);
 
 #endif
