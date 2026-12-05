@@ -68,6 +68,11 @@ void push_user_event(void (*p) (void*), void *data)
 	SDL_PushEvent(&event);
 }
 
+int openurl(const char *url)
+{
+	return SDL_OpenURL(url);
+}
+
 int system_clipboard(const char *text, char **buf)
 {
 	if (buf) {
