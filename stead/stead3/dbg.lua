@@ -761,6 +761,9 @@ std.mod_cmd(function(cmd)
         std.abort()
         return std.call(dbg, 'dsc')
       end
+      if cmd[1] == 'save' then
+        return
+      end
       return nil, false
     end
     return
