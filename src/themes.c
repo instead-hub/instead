@@ -991,7 +991,7 @@ extern void unlock_rotation(void);
 
 int game_theme_resize(int w, int h)
 {
-	int rc = gfx_set_mode(w, h, 0);
+	int rc = gfx_set_mode(w, h, opt_fs);
 	if (rc)
 		return rc;
 	game_theme.changed |= CHANGED_BG;
