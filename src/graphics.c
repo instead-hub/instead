@@ -1967,7 +1967,7 @@ int gfx_set_mode(int w, int h, int fs)
 
 	if (SDL_VideoWindow) { /* do not recreate window */
 		if (!fs && !gfx_fs && SDL_SetWindowSize(SDL_VideoWindow, win_w, win_h)) {
-			SDL_SetWindowFullscreen(SDL_VideoWindow, !!fs);
+			// SDL_SetWindowFullscreen(SDL_VideoWindow, !!fs);
 			SDL_SetWindowResizable(SDL_VideoWindow, !!(GFX_WINDOW_RESIZABLE));
 			goto skip;
 		}
