@@ -6,7 +6,7 @@ on:
   workflow_call:
 
 env:
-    emsdk_ver: 6.0.9
+    emsdk_ver: 6.0.13
 
 jobs:
   build:

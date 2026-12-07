@@ -23,6 +23,7 @@ fi
 SDL3_IMAGE_VER=release-3.4.6
 SDL3_MIXER_VER=release-3.2.4
 LIBXMP_VER=libxmp-4.6.3
+LUA_VER="${LUA_VER:-5.4.7}"
 
 # some general flags
 export CFLAGS="-g0 -O2"
@@ -31,18 +32,16 @@ export MAKEFLAGS="-j$(nproc)"
 
 deps()
 {
-# Lua
+# Lua 5.4 is noticeably faster than 5.1 in the Emscripten build.
 cd $WORKSPACE
-if ! test -r .stamp_lua; then
-	rm -rf lua-5.1.5
-	[ -f lua-5.1.5.tar.gz ] || wget -nv 'https://www.lua.org/ftp/lua-5.1.5.tar.gz' || wget -nv 'https://www.tecgraf.puc-rio.br/lua/mirror/ftp/lua-5.1.5.tar.gz'
-	tar xf lua-5.1.5.tar.gz
-	cd lua-5.1.5
-	cat src/luaconf.h | sed -e 's/#define LUA_USE_POPEN//g' -e 's/#define LUA_USE_ULONGJMP//g' > src/luaconf.h.new
-	mv src/luaconf.h.new src/luaconf.h
+if ! test -r ".stamp_lua_$LUA_VER"; then
+	rm -rf "lua-$LUA_VER"
+	[ -f "lua-$LUA_VER.tar.gz" ] || wget -nv "https://www.lua.org/ftp/lua-$LUA_VER.tar.gz"
+	tar xf "lua-$LUA_VER.tar.gz"
+	cd "lua-$LUA_VER"
 	emmake make posix CC=emcc
 	emmake make install INSTALL_TOP=$WORKSPACE
-	touch ../.stamp_lua
+	touch "$WORKSPACE/.stamp_lua_$LUA_VER"
 fi
 
 # emscripten ports
