@@ -554,22 +554,15 @@ void trunc_lines(char *pp, int max)
 }
 
 #ifdef __EMSCRIPTEN__
-EM_ASYNC_JS(void, sync_idbfs, (void), {
-	await new Promise((resolve, reject) => {
-		FS.syncfs(function(err) {
-			if (err) {
-				console.log("Error while syncing:", error);
-				reject(err);
-			} else {
-				console.log("Config synced");
-				resolve();
-			}
-		});
-	});
-});
 void data_sync(void)
 {
-	sync_idbfs();
+	EM_ASM(FS.syncfs(function(error) {
+		if (error) {
+			console.log("Error while syncing:", error);
+		} else {
+			console.log("Config synced");
+		}
+	}););
 }
 #else
 void data_sync(void)

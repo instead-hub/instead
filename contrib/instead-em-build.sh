@@ -172,7 +172,7 @@ emcc -O2 sdl-instead.o $WORKSPACE/lib/liblua.a $WORKSPACE/lib/libSDL3_image.a $W
 	-lidbfs.js \
 	-sEXPORTED_FUNCTIONS='["_instead_main"]' \
 	-sEXPORTED_RUNTIME_METHODS='["ccall"]' \
-	-sWASM=1 -sASYNCIFY \
+	-sWASM=1 \
 	-sALLOW_MEMORY_GROWTH=1 \
 	-s TOTAL_MEMORY=167772160 \
 	--post-js post.js \
