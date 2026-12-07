@@ -667,8 +667,6 @@ int input(struct inp_event *inp, int wait)
 	return 1;
 }
 
-extern void gfx_real_size(int *ww, int *hh);
-
 extern SDL_Window *SDL_VideoWindow;
 
 int input_text(int start)
