@@ -1547,7 +1547,7 @@ int game_menu_box(int show, const char *txt)
 	int w = 0, rc;
 	if (show && cur_menu != menu_wait)
 		gfx_cancel_change_screen();
-	if (show)
+	if (show && cur_menu != menu_warning)
 		game_event("pause");
 	if (cur_menu == menu_games) { /* hack a bit :( */
 		w = games_menu_maxw();
