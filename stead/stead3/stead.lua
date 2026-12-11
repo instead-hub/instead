@@ -271,6 +271,7 @@ local function xref_prep(str)
 		local o = std.split(oo)[1]
 		local ii = oo:find("[ \t]")
 		if ii then
+			substs = true
 			a = std.strip(oo:sub(ii))
 			a = std.cmd_parse(a)
 		end
