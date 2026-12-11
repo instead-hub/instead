@@ -754,12 +754,21 @@ local function key_xlat(s)
 	return kbd[s]
 end
 
+std.mod_step(function(cmd)
+	if dbg.on then
+		return nil, false
+	end
+end, -100)
+
 std.mod_cmd(function(cmd)
 	if cmd[1] ~= '@dbg' then
 		if dbg.on then
 			if cmd[1] == 'look' then
 				std.abort()
 				return std.call(dbg, 'dsc')
+			end
+			if cmd[1] == 'save' then
+				return
 			end
 			return nil, false
 		end
