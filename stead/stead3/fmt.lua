@@ -40,7 +40,7 @@ std.format = function(r, state)
       r = r:gsub("%-%-%-*", { ['--'] = '—' })
       r = r:gsub("^([^ \t]*)—[ \t]+", "%1— ");
       r = r:gsub("(\n[^ \t]*)—[ \t]+", "%1— ");
-      r = r:gsub("[ \t]+—", iface:nb('').."—"); -- do not break dash
+      r = r:gsub("[ \t]+—", iface:nb(' ').."—"); -- do not break dash
     end
     if fmt.quotes then
       r = r:gsub('_"','«'):gsub('"_',"»");

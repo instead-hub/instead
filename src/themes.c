@@ -1,5 +1,5 @@
 /*
- * Copyright 2009-2025 Peter Kosyh <p.kosyh at gmail.com>
+ * Copyright 2009-2026 Peter Kosyh <pkosyh at yandex.ru>
  *
  * Permission is hereby granted, free of charge, to any person
  * obtaining a copy of this software and associated documentation files
@@ -637,7 +637,7 @@ out:
 	t->w = w;
 	t->h = h;
 	if (t->scale_aware) {
-		if (t->scale_aware == 2) {
+		if (t->scale_aware >= 2) {
 			t->img_scale *= t->scale;
 			t->scale = 1.0f;
 		}
@@ -988,6 +988,19 @@ extern void rotate_landscape(void);
 extern void rotate_portrait(void);
 extern void unlock_rotation(void);
 #endif
+
+int game_theme_resize(int w, int h)
+{
+	int rc = gfx_set_mode(w, h, opt_fs);
+	if (rc)
+		return rc;
+	game_theme.changed |= CHANGED_BG;
+	game_theme.w = w;
+	game_theme.h = h;
+	theme_scalables_unscaled[0] = w;
+	theme_scalables_unscaled[1] = h;
+	return 0;
+}
 
 int game_theme_init(void)
 {

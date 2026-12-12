@@ -208,6 +208,12 @@ static void usage(void)
 static int profile_load(const char *path);
 extern int game_instead_extensions(void);
 
+static int luaB_openurl(lua_State *L) {
+	const char *url = luaL_checkstring(L, 1);
+	lua_pushboolean(L, openurl(url));
+	return 1;
+}
+
 static int luaB_clipboard(lua_State *L) {
 	char *buf = NULL;
 	const char *text = luaL_optstring(L, 1, NULL);
@@ -269,6 +275,7 @@ static int luaB_text_input(lua_State *L) {
 
 static const luaL_Reg sdl_funcs[] = {
 	{ "instead_clipboard", luaB_clipboard },
+	{ "instead_open_url", luaB_openurl },
 	{ "instead_wait_use", luaB_wait_use },
 	{ "instead_grab_events", luaB_grab_events},
 	{ "instead_text_input", luaB_text_input},

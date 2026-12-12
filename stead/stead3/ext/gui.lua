@@ -16,12 +16,14 @@ local instead = std.obj {
 -- luacheck: read globals instead_wait_use
 -- luacheck: read globals instead_grab_events
 -- luacheck: read globals instead_text_input
+-- luacheck: read globals instead_open_url
 -- luacheck: no self
 
 instead.clipboard = instead_clipboard
 instead.wait_use = instead_wait_use
 instead.grab_events = instead_grab_events
 instead.text_input = instead_text_input
+instead.open_url = instead_open_url
 
 function instead.atleast(...)
   for k, v in std.ipairs {...} do

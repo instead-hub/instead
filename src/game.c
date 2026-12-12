@@ -1542,7 +1542,7 @@ int game_menu_box(int show, const char *txt)
 	int w = 0, rc;
 	if (show && cur_menu != menu_wait)
 		gfx_cancel_change_screen();
-	if (show)
+	if (show && cur_menu != menu_warning)
 		game_event("pause");
 	if (cur_menu == menu_games) { /* hack a bit :( */
 		w = games_menu_maxw();
@@ -3569,6 +3569,32 @@ static int mouse_instead(struct inp_event *ev, int *x, int *y)
 		/*	game_highlight(ev.x, ev.y, 1); */
 	}
 	return 0;
+}
+/* Adaptive theme: apply a new window size without restarting the game. */
+void game_resize(int w, int h)
+{
+	int menu_on = menu_shown;
+	if (!curgame_dir || game_theme.w <= 0 || opt_fs)
+		return;
+	if (game_theme.scale_aware != 3)
+		return;
+	if (menu_on)
+		menu_toggle(-1);
+	/* window pixels -> theme pixels (see gfx_set_mode: win_w = w * scale_sw) */
+	if (scale_sw > 1) {
+		w /= scale_sw;
+		h /= scale_sw;
+	}
+	if (w == game_theme.w && h == game_theme.h)
+		return;	/* same size, nothing to adopt */
+	/* resize during a fade: cancel the transition, keep the last frame */
+	if (gfx_fading())
+		gfx_cancel_change_screen();
+	game_theme_resize(w, h);
+	game_event("resize");
+	game_redraw_all();
+	if (menu_on)
+		menu_toggle(-1);
 }
 
 static __inline int game_cycle(void)

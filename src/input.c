@@ -68,6 +68,11 @@ void push_user_event(void (*p) (void*), void *data)
 	SDL_PushEvent(&event);
 }
 
+int openurl(const char *url)
+{
+	return SDL_OpenURL(url);
+}
+
 int system_clipboard(const char *text, char **buf)
 {
 	if (buf) {
@@ -522,6 +527,8 @@ int input(struct inp_event *inp, int wait)
 			return AGAIN;
 		break;
 	case SDL_EVENT_WINDOW_RESIZED: /* Android send this on screen rotate */
+		if (SDL_PeepEvents(&peek, 1, SDL_PEEKEVENT, event.type, event.type) > 0)
+			return AGAIN; /* to avoid resize storm */
 		gfx_resize(event.window.data1, event.window.data2);
 		/* Fall through */
 	case SDL_EVENT_WINDOW_EXPOSED:
@@ -659,8 +666,6 @@ int input(struct inp_event *inp, int wait)
 	}
 	return 1;
 }
-
-extern void gfx_real_size(int *ww, int *hh);
 
 extern SDL_Window *SDL_VideoWindow;
 

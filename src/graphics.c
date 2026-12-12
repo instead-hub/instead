@@ -1795,6 +1795,7 @@ static int gfx_flip_rotate = 0;
 #endif
 SDL_Window *SDL_VideoWindow = NULL;
 static SDL_Texture *SDL_VideoTexture = NULL;
+static SDL_Texture *cursor = NULL;	/* must be reset together with the renderer */
 static SDL_Surface *SDL_VideoSurface = NULL;
 static SDL_Renderer *Renderer = NULL;
 
@@ -1902,6 +1903,11 @@ void unlock_rotation(void)
 }
 #endif
 
+#define GFX_WINDOW_RESIZABLE  (resizable_sw || game_theme.scale_aware == 3)
+/* an adaptive theme is laid out for the real window size -- must be resizable */
+#define GFX_WINDOW_FLAGS(fs) \
+	(((fs) ? SDL_WINDOW_FULLSCREEN : 0)|((GFX_WINDOW_RESIZABLE) ? SDL_WINDOW_RESIZABLE : 0))
+
 int gfx_set_mode(int w, int h, int fs)
 {
 	int i;
@@ -1928,11 +1934,13 @@ int gfx_set_mode(int w, int h, int fs)
 	if (gfx_width == w && gfx_height == h && gfx_fs == fs) {
 		game_reset_name();
 #if defined(ANDROID)
-		if (SDL_VideoWindow) /* see gfx_set_mode call from input.c */
+		if (SDL_VideoWindow) { /* see gfx_set_mode call from input.c */
 #else
-		if (SDL_VideoWindow && !fs)
+		if (SDL_VideoWindow && !fs) {
 #endif
 			SDL_SetWindowSize(SDL_VideoWindow, win_w, win_h);
+			SDL_SetWindowResizable(SDL_VideoWindow, !!(GFX_WINDOW_RESIZABLE));
+		}
 		goto done; /* already done */
 	}
 //	SelectVideoDisplay();
@@ -1955,8 +1963,14 @@ int gfx_set_mode(int w, int h, int fs)
 	screen = NULL;
 	Renderer = NULL;
 	SDL_VideoTexture = NULL;
+	cursor = NULL;
 
-	if (SDL_VideoWindow) {
+	if (SDL_VideoWindow) { /* do not recreate window */
+		if (!fs && !gfx_fs && SDL_SetWindowSize(SDL_VideoWindow, win_w, win_h)) {
+			// SDL_SetWindowFullscreen(SDL_VideoWindow, !!fs);
+			SDL_SetWindowResizable(SDL_VideoWindow, !!(GFX_WINDOW_RESIZABLE));
+			goto skip;
+		}
 		SDL_DestroyWindow(SDL_VideoWindow);
 		SDL_VideoWindow = NULL;
 	}
@@ -1978,17 +1992,19 @@ int gfx_set_mode(int w, int h, int fs)
 #else
 	if (!software_sw) /* try to using scale */
 		SDL_VideoWindow = SDL_CreateWindow(t, win_w, win_h,
-			((fs)?SDL_WINDOW_FULLSCREEN:(resizable_sw?SDL_WINDOW_RESIZABLE:0)) | SDL_WINDOW_OPENGL);
+			GFX_WINDOW_FLAGS(fs) | SDL_WINDOW_OPENGL);
 	if (!SDL_VideoWindow) { /* try simple window */
 		fprintf(stderr, "Fallback to software window.\n");
 		win_w = w; win_h = h;
-		SDL_VideoWindow = SDL_CreateWindow(t, win_w, win_h, ((fs)?SDL_WINDOW_FULLSCREEN:0));
+		SDL_VideoWindow = SDL_CreateWindow(t, win_w, win_h,
+			GFX_WINDOW_FLAGS(fs));
 	}
 #endif
 	if (SDL_VideoWindow == NULL) {
 		fprintf(stderr, "Unable to create %dx%d window: %s\n", win_w, win_h, SDL_GetError());
 		return -1;
 	}
+skip:
 	if (icon)
 		SDL_SetWindowIcon(SDL_VideoWindow, icon);
 // TODO
@@ -2088,9 +2104,6 @@ static int queue_y1 = -1;
 static int queue_x2 = -1;
 static int queue_y2 = -1;
 static int queue_dirty = 0;
-static SDL_Texture *cursor = NULL;
-
-
 static int cursor_xc = 0;
 static int cursor_yc = 0;
 
@@ -2252,12 +2265,40 @@ void gfx_flip(void)
 	queue_dirty = 1;
 }
 
+/* resize: a one shot timer serialises the event burst into the last size */
+#define GFX_RESIZE_DELAY 200 /* ms: quiet period after the last resize event */
+
+static int resize_w = 0;
+static int resize_h = 0;
+static SDL_TimerID resize_timer = 0;
+
+static void cb_resize(void *aux)
+{
+	game_resize(resize_w, resize_h);
+}
+
+static Uint32 resize_fired(void *unused, SDL_TimerID id, Uint32 interval)
+{
+	resize_timer = 0;
+	if (game_paused() && !menu_visible())
+		return GFX_RESIZE_DELAY;
+	push_user_event(cb_resize, NULL);	/* wake up SDL_WaitEvent */
+	return 0;	/* one shot */
+}
+
 void gfx_resize(int w, int h)
 {
 #if defined(ANDROID) || defined(IOS)
 	current_gfx_w = w;
 	current_gfx_h = h;
 #endif
+	if (game_theme.scale_aware != 3 || gfx_fs || w <= 0 || h <= 0)
+		return;
+	resize_w = w;
+	resize_h = h;
+	if (resize_timer)
+		SDL_RemoveTimer(resize_timer);
+	resize_timer = SDL_AddTimer(GFX_RESIZE_DELAY, resize_fired, NULL);
 }
 
 void gfx_commit(void)
@@ -2613,6 +2654,7 @@ int txt_width(fnt_t fnt, const char *txt)
 	return w;
 }
 #endif
+
 void txt_size(fnt_t fnt, const char *txt, int *w, int *h)
 {
 	int ww, hh;
@@ -4631,19 +4673,11 @@ static char *get_word_token(char *p, int *token)
 	return r;
 }
 
-char *process_token(char *ptr, struct layout *layout, struct line *line, struct xref **xref, int *sp)
+static int process_font_token(int token, struct layout *layout)
 {
-
-	int token;
-	char *val = NULL;
-	int bit = 0;
-	int al = 0;
 	int *cnt = NULL;
-	char *eptr;
+	int bit = 0;
 
-	token = gfx_get_token(ptr, &eptr, &val, sp);
-	if (!token)
-		return NULL;
 	if (TOKEN(token) == TOKEN_B) {
 		cnt = &layout->scnt[0];
 		bit = TTF_STYLE_BOLD;
@@ -4661,20 +4695,34 @@ char *process_token(char *ptr, struct layout *layout, struct line *line, struct 
 		bit = TTF_STYLE_ITALIC;
 #endif
 	}
-
-	if (bit) {
-		if (token & TOKEN_CLOSE) {
-			-- (*cnt);
-			if (*cnt < 0) /* fuzzy */
-				*cnt = 0;
-			if (!*cnt)
-				layout->style &= ~bit;
-		} else {
-			++ (*cnt);
-			layout->style |= bit;
-		}
-		goto out;
+	if (!bit)
+		return -1;
+	if (token & TOKEN_CLOSE) {
+		-- (*cnt);
+		if (*cnt < 0) /* fuzzy */
+			*cnt = 0;
+		if (!*cnt)
+			layout->style &= ~bit;
+	} else {
+		++ (*cnt);
+		layout->style |= bit;
 	}
+	return 0;
+}
+
+char *process_token(char *ptr, struct layout *layout, struct line *line, struct xref **xref, int *sp)
+{
+	int token;
+	char *val = NULL;
+	int al = 0;
+	char *eptr;
+
+	token = gfx_get_token(ptr, &eptr, &val, sp);
+	if (!token)
+		return NULL;
+
+	if (!process_font_token(token, layout))
+		goto out;
 
 	if (TOKEN(token) == TOKEN_L)
 		al = ALIGN_LEFT;
@@ -4777,16 +4825,19 @@ out:
 	return eptr;
 }
 
-int get_unbreakable_len(struct layout *layout, const char *ptr)
+static int _get_unbreakable_len(struct layout *layout, const char *ptr)
 {
 	int w = 0;
 	int ww = 0;
 	char *p, *eptr;
+
 	while (ptr && *ptr) {
-		int sp;
-		while (gfx_get_token(ptr, &eptr, NULL, &sp)) {
+		int sp, token;
+		while ((token = gfx_get_token(ptr, &eptr, NULL, &sp))) {
 			if (sp)
 				return w;
+			process_font_token(token, layout);
+			fnt_style(layout->fn, layout->style);
 			ptr = eptr;
 		}
 		p = get_word(ptr, &eptr, &sp);
@@ -4811,6 +4862,17 @@ int get_unbreakable_len(struct layout *layout, const char *ptr)
 		free(p);
 	}
 	return w;
+}
+
+int get_unbreakable_len(struct layout *layout, const char *ptr)
+{
+	int rc, style;
+	struct layout lay_copy;
+	memcpy(&lay_copy, layout, sizeof(lay_copy));
+	style = layout->style;
+	rc = _get_unbreakable_len(&lay_copy, ptr);
+	fnt_style(layout->fn, style);
+	return rc;
 }
 
 int txt_layout_pos2off(layout_t lay, int pos, int *hh)
