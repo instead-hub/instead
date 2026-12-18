@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag, e.g. 3.6.0'
+        description: 'Release tag, e.g. 3.6.1'
         required: true
       prerelease:
         description: 'Mark the release as a pre-release'

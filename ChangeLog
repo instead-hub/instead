@@ -1,3 +1,22 @@
+3.6.1
+
+ * new: adaptive and resizable themes (scr.scale_aware = 3, "resize" event);
+ * new: instead.open_url();
+ * new: Lua 5.5 support;
+ * enh: click resolution in settings to reset it;
+ * enh: always use smart keyboard mode (old keyboard modes removed);
+ * enh: emscripten: Lua 5.4, emsdk 6.0.13;
+ * rem: -glhack and -kbd options;
+ * fix: @ expansion with arguments (e.g. in {$fmt ...});
+ * fix: line breaks in text layout (get_unbreakable_len);
+ * fix: dbg save and mod_step while debug is on;
+ * fix: deadloop with events module;
+ * fix: IDF EOF handling, file descriptor leak and path buffer safety;
+ * fix: HarfBuzz + SDL3 build;
+ * doc: adaptive themes, update project URLs to GitHub.
+
+ -- Peter Kosyh <pkosyh@yandex.ru>  Fri, 18 Dec 2026 11:39:15 +0300
+
 3.6.0
 
  * enh: SDL3 port (a lot of refactoring);

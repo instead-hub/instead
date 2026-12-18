@@ -32,7 +32,7 @@ The `_USE_SWROTATE` branch does not compile with a plain `make` — when changin
 
 ```
 cc -fsyntax-only src/graphics.c -Wall -Wextra -Wno-unused-parameter -Dunix -D_USE_SDL \
-  -D_USE_UNPACK -D_LOCAL_APPDATA -D_HAVE_ICONV -D_USE_SWROTATE -DVERSION='"3.6.0"' \
+  -D_USE_UNPACK -D_LOCAL_APPDATA -D_HAVE_ICONV -D_USE_SWROTATE -DVERSION='"3.6.1"' \
   -DLANG_PATH='"./lang/"' -DSTEAD_PATH='"./stead/"' -DGAMES_PATH='"./games/"' \
   -DTHEMES_PATH='"./themes/"' -DICON_PATH='"./icon/"' $(pkg-config --cflags sdl3 sdl3-image sdl3-ttf luajit)
 
