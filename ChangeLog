@@ -1,3 +1,13 @@
+3.5.4
+
+ * fix: line breaks in text layout (get_unbreakable_len);
+ * fix: @ expansion with arguments (e.g. in {$fmt ...});
+ * fix: idf fd leak and EOF handling, util null guards;
+ * fix: deadloop with events module;
+ * fix: dbg save and mod_step while debug is on.
+
+ -- Peter Kosyh <pkosyh@yandex.ru>  Fri, 18 Dec 2026 12:05:00 +0300
+
 3.5.3
 
  * fix: memory leaks, double free and buffer overflows in the engine;
