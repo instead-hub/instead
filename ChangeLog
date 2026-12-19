@@ -4,7 +4,8 @@
  * fix: @ expansion with arguments (e.g. in {$fmt ...});
  * fix: idf fd leak and EOF handling, util null guards;
  * fix: deadloop with events module;
- * fix: dbg save and mod_step while debug is on.
+ * fix: dbg save and mod_step while debug is on;
+ * fix: redraw pic in embedded mode.
 
  -- Peter Kosyh <pkosyh@yandex.ru>  Fri, 18 Dec 2026 12:05:00 +0300
 

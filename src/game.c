@@ -1370,6 +1370,7 @@ void box_update_scrollbar(int n)
 	el_update(eldown->id);
 }
 
+static void game_pict_clip(void);
 /* Decides what to draw */
 void el_draw(int n)
 {
@@ -1382,9 +1383,11 @@ void el_draw(int n)
 		return;
 	game_gfx_clip();
 	game_cursor(CURSOR_CLEAR);
-	if (o->type == elt_image)
+	if (o->type == elt_image) {
+		if (n == el_spic)
+			game_pict_clip();
 		gfx_draw(o->p.img, x, y);
-	else if (o->type == elt_layout)
+	} else if (o->type == elt_layout)
 		txt_layout_draw(o->p.lay, x, y);
 	else if (o->type == elt_box) {
 		txt_box_draw(o->p.box, x, y);
