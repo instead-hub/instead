@@ -827,6 +827,8 @@ int game_menu_act(const char *a)
 		game_menu_box(1, game_menu_gen());
 	} else if (!strcmp(a,"/quit")) {
 		return -1;
+	} else if (!strncmp(a,"http",4)) {
+		openurl(a);
 #ifdef _USE_BROWSE
 	} else if (!strcmp(a,"/browse")) {
 		game_from_disk();
