@@ -14,6 +14,7 @@
  * fix: IDF EOF handling, file descriptor leak and path buffer safety;
  * fix: HarfBuzz + SDL3 build;
  * fix: redraw pic in embedded mode;
+ * fix: anigif loop counter support;
  * doc: adaptive themes, update project URLs to GitHub.
 
  -- Peter Kosyh <pkosyh@yandex.ru>  Fri, 18 Dec 2026 11:39:15 +0300

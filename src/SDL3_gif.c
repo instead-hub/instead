@@ -1,4 +1,10 @@
 /*
+  Note: This file has been modified from the original SDL_image distribution.
+  Modified by: Peter Kosyh (2026)
+  Changes: animation loop counter extension support.
+*/
+
+/*
   SDL_image:  An example image loading library for use with SDL
   Copyright (C) 1997-2025 Sam Lantinga <slouken@libsdl.org>
 
@@ -97,6 +103,7 @@ typedef struct {
         int delayTime;
         int inputFlag;
         int disposal;
+        int loop;        /* NETSCAPE loop count, -1 if no loop extension */
     } Gif89;
 
     unsigned char buf[280];
@@ -124,6 +131,7 @@ typedef struct
 typedef struct
 {
     int count;
+    int loop;
     Frame_t *frames;
 } Anim_t;
 
@@ -147,11 +155,7 @@ static bool NormalizeFrames(Frame_t *frames, int count)
     SDL_Rect rect;
 
 
-    if (SDL_SurfaceHasColorKey(frames[0].image)) {
-        image = SDL_ConvertSurface(frames[0].image, SDL_PIXELFORMAT_ARGB8888);
-    } else {
-        image = SDL_ConvertSurface(frames[0].image, SDL_PIXELFORMAT_XRGB8888);
-    }
+    image = SDL_ConvertSurface(frames[0].image, SDL_PIXELFORMAT_ARGB8888);
     if (!image) {
         return false;
     }
@@ -213,6 +217,7 @@ LoadGIF_IO_Internal(SDL_IOStream *src, bool load_anim)
     Image *image = NULL;
     Anim_t *anim;
     Frame_t *frames, *frame;
+    int last_delay = 0;
 
     if (src == NULL) {
         return NULL;
@@ -222,6 +227,7 @@ LoadGIF_IO_Internal(SDL_IOStream *src, bool load_anim)
     if (!anim) {
         return NULL;
     }
+    anim->loop = 1; /* no loop extension: play once */
 
     if (!ReadOK(src, buf, 6)) {
         RWSetMsg("error reading magic number");
@@ -246,6 +252,7 @@ LoadGIF_IO_Internal(SDL_IOStream *src, bool load_anim)
     state->Gif89.delayTime = -1;
     state->Gif89.inputFlag = -1;
     state->Gif89.disposal = GIF_DISPOSE_NA;
+    state->Gif89.loop = -1;
 
     if (!ReadOK(src, buf, 7)) {
         RWSetMsg("failed to read screen descriptor");
@@ -328,11 +335,20 @@ LoadGIF_IO_Internal(SDL_IOStream *src, bool load_anim)
             frame->x = LM_to_uint(buf[0], buf[1]);
             frame->y = LM_to_uint(buf[2], buf[3]);
             frame->disposal = state->Gif89.disposal;
-            if (state->Gif89.delayTime < 2) {
+            if (state->Gif89.delayTime < 0 && last_delay) {
+                frame->delay = last_delay;
+            } else if (state->Gif89.delayTime < 2) {
                 frame->delay = 100; /* Default animation delay, matching browsers and Qt */
             } else {
                 frame->delay = state->Gif89.delayTime * 10;
             }
+            last_delay = frame->delay;
+
+            /* Graphic Control Extension applies only to the next image */
+            state->Gif89.transparent = -1;
+            state->Gif89.delayTime = -1;
+            state->Gif89.inputFlag = -1;
+            state->Gif89.disposal = GIF_DISPOSE_NA;
 
             if (!load_anim) {
                 /* We only need one frame, we're done */
@@ -342,6 +358,11 @@ LoadGIF_IO_Internal(SDL_IOStream *src, bool load_anim)
     }
 
 done:
+    if (state && state->Gif89.loop >= 0) {
+        /* NETSCAPE count is the number of repeats after the first pass:
+           0 means infinite; engine stores the total number of passes. */
+        anim->loop = state->Gif89.loop ? state->Gif89.loop + 1 : 0;
+    }
     if (anim->count > 1) {
         /* Normalize the frames */
         if (!NormalizeFrames(anim->frames, anim->count)) {
@@ -403,8 +424,22 @@ DoExtension(SDL_IOStream *src, int label, State_t * state)
     switch (label) {
     case 0x01:          /* Plain Text Extension */
         break;
-    case 0xff:          /* Application Extension */
-        break;
+    case 0xff: {        /* Application Extension */
+        int len;
+        len = GetDataBlock(src, buf, state);
+        if (len == 11 &&
+            (SDL_memcmp(buf, "NETSCAPE2.0", 11) == 0 ||
+             SDL_memcmp(buf, "ANIMEXTS1.0", 11) == 0)) {
+            while ((len = GetDataBlock(src, buf, state)) > 0) {
+                if (len >= 3 && buf[0] == 1)
+                    state->Gif89.loop = LM_to_uint(buf[1], buf[2]);
+            }
+            return FALSE;
+        }
+        while (len > 0)
+            len = GetDataBlock(src, buf, state);
+        return FALSE;
+    }
     case 0xfe:          /* Comment Extension */
         while (GetDataBlock(src, buf, state) > 0)
             ;
@@ -466,8 +501,10 @@ GetCode(SDL_IOStream *src, int code_size, int flag, State_t * state)
                 RWSetMsg("ran off the end of my bits");
             return -1;
         }
-        state->buf[0] = state->buf[state->last_byte - 2];
-        state->buf[1] = state->buf[state->last_byte - 1];
+        if (state->last_byte > 2) {
+            state->buf[0] = state->buf[state->last_byte - 2];
+            state->buf[1] = state->buf[state->last_byte - 1];
+        }
 
         if ((ret = GetDataBlock(src, &state->buf[2], state)) > 0)
             count = (unsigned char) ret;
@@ -714,6 +751,7 @@ static Animation_t *LoadGIFAnimation_IO(SDL_IOStream *src)
             anim->w = internal->frames[0].image->w;
             anim->h = internal->frames[0].image->h;
             anim->count = internal->count;
+            anim->loop = internal->loop;
 
             anim->frames = (SDL_Surface **)SDL_calloc(anim->count, sizeof(*anim->frames));
             anim->delays = (int *)SDL_calloc(anim->count, sizeof(*anim->delays));
