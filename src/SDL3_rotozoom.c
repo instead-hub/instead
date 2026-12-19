@@ -1,3 +1,9 @@
+/*
+  Note: This file has been modified from the original SDL_gfx distribution.
+  Modified by: Peter Kosyh (2026)
+  Changes: palette pointers initialized.
+*/
+
 /*  
 
 SDL3_rotozoom.c: rotozoomer, zoomer and shrinker for 32bit or 8bit surfaces
@@ -1043,7 +1049,7 @@ SDL_Surface *rotozoomSurfaceXY(SDL_Surface * src, double angle, double zoomx, do
 	int i, src_converted;
 	int flipx,flipy;
 	const SDL_PixelFormatDetails* details;
-	SDL_Palette* pal_dst;
+	SDL_Palette* pal_dst = NULL;
 	SDL_Palette* pal_src;
 
 	/*
@@ -1345,7 +1351,7 @@ SDL_Surface *zoomSurface(SDL_Surface * src, double zoomx, double zoomy, int smoo
 	int flipx, flipy;
 	const SDL_PixelFormatDetails* details;
 	SDL_Palette* pal_src;
-	SDL_Palette* pal_dst;
+	SDL_Palette* pal_dst = NULL;
 
 	/*
 	* Sanity check 
