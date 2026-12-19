@@ -27,8 +27,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install Packages
-        run: brew install ninja cmake pkg-config
+      - name: Check tools
+        run: |
+          cmake --version
+          ninja --version
+          pkg-config --version
 
       - name: Cache SDL3
         id: cache-sdl
