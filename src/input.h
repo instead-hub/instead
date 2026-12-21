@@ -46,7 +46,7 @@
 struct inp_event {
 	int 	type;
 	int 	code;
-	char 	sym[64];
+	char 	sym[128];
 	int 	x;
 	int 	y;
 	int 	count;
