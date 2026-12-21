@@ -2292,7 +2292,7 @@ void gfx_resize(int w, int h)
 	current_gfx_w = w;
 	current_gfx_h = h;
 #endif
-	if (game_theme.scale_aware != 3 || gfx_fs || w <= 0 || h <= 0)
+	if (game_theme.scale_aware != 3 || w <= 0 || h <= 0)
 		return;
 	resize_w = w;
 	resize_h = h;
