@@ -1017,12 +1017,12 @@ int game_theme_init(void)
 				gfx_get_max_mode(&w, &h, MODE_ANY); /* fallback to any mode */
 			}
 		}
-		if (game_theme.w > game_theme.h)
+		if (game_theme.scale_aware == 3 || game_theme.w == game_theme.h) /* game can resize on the fly */
+			unlock_rotation();
+		else if (game_theme.w > game_theme.h)
 			rotate_landscape();
 		else if (game_theme.w < game_theme.h)
 			rotate_portrait();
-		else
-			unlock_rotation();
 #if defined(ANDROID)
 		usleep(100000);
 		gfx_get_max_mode(&w, &h, MODE_ANY);

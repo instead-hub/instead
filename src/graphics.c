@@ -5693,9 +5693,5 @@ float gfx_get_dpi(void)
 	float dpi = SDL_GetDisplayContentScale(SDL_CurrentDisplay);
 	if (dpi == 0.0f)
 		dpi = 1.0f;
-	#if defined(ANDROID) || defined(IOS)
-		return dpi * 160.0f;
-	#else
-		return dpi * 96.0f;
-	#endif
+	return dpi * 96.0f;
 }
